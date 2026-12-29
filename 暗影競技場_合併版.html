@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>暗影競技場</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:#111322;color:#e0e0e0;display:flex;justify-content:center;align-items:center;min-height:100dvh;margin:0;padding:12px}
+.box{position:relative;background:#16213e;border:2px solid #0f3460;border-radius:14px;width:100%;max-width:580px;padding:14px;overflow:hidden}
+.top,.tw,.bar,.res,.board,.ma,.si{display:flex;align-items:center;gap:6px}
+.top,.res,.si{justify-content:space-between}
+.top{flex-wrap:wrap;margin-bottom:8px}
+h1{color:#e94560;margin:0;font-size:1.2em}
+.badge{border:1px solid #00d2ff;color:#00d2ff;padding:2px 8px;border-radius:14px;font-size:.75em}
+.bar{margin-left:auto;flex-wrap:wrap}
+.tb{background:#0f3460;color:#e0e0e0;border:1px solid #2b4c7e;padding:5px 8px;border-radius:6px;font-size:.74em;font-weight:700;cursor:pointer}
+.tb.on{border-color:#00d2ff;color:#00d2ff}
+.tb.test{border-color:#4caf50;color:#81c784}
+.res{background:#0d162d;border:1px solid #23355c;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:.82em;gap:8px;flex-wrap:wrap}
+.tut{display:none;background:rgba(0,210,255,.12);border:1px solid #00d2ff;border-radius:8px;padding:8px;margin-bottom:8px;font-size:.84em;color:#d8f8ff}
+.board{position:relative;gap:10px;margin-bottom:8px;align-items:stretch}
+.card{background:#0f3460;padding:10px;border-radius:10px;width:50%;text-align:center}
+.card h3{margin:0 0 4px;font-size:.96em}
+.av{height:98px;display:flex;justify-content:center;align-items:center;margin-bottom:4px}
+.lunge{animation:lg .55s ease}
+@keyframes lg{50%{transform:translateX(-64px) scale(1.08)}}
+.shake{animation:sk .3s ease}
+@keyframes sk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.sonic{display:none;position:absolute;inset:0;pointer-events:none;justify-content:center;align-items:center;z-index:6}
+.laser-beam{position:absolute;left:20%;top:39%;width:62%;height:10px;border-radius:100%;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 12%,#7df9ff 38%,#00d2ff 75%,rgba(0,210,255,0));box-shadow:0 0 8px 4px #00d2ff,0 0 22px 9px rgba(0,210,255,.8);transform-origin:left center;animation:laserShot .48s ease-out forwards;z-index:8}
+.laser-beam:after{content:"";position:absolute;left:0;top:-7px;width:100%;height:24px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),rgba(0,210,255,.55),transparent);filter:blur(7px)}
+@keyframes laserShot{0%{transform:scaleX(.05);opacity:0}18%{opacity:1}75%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+.laser-flash{position:absolute;right:8%;top:25%;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 0 12px 8px #00d2ff,0 0 28px 16px #00d2ff;animation:laserFlash .48s ease-out forwards;z-index:9}
+  .laser-beam.weak-laser{height:5px;opacity:.78;filter:saturate(.45);box-shadow:0 0 4px 2px #00a8c8}
+  .laser-beam.enemy-laser{left:auto;right:20%;transform-origin:right center}
+  .laser-flash.enemy-laser{right:auto;left:8%}
+  .laser-flash.weak-laser{width:18px;height:18px;box-shadow:0 0 6px 3px #00a8c8,0 0 12px 6px rgba(0,168,200,.45)}
+@keyframes laserFlash{0%,35%{opacity:0;transform:scale(.2)}55%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(2)}}
+.core-flame{position:absolute;left:17%;top:34%;width:70%;height:34px;pointer-events:none;z-index:10;transform-origin:left center;animation:coreFlame .9s ease-out forwards;filter:drop-shadow(0 0 8px #00bfff)}
+.core-flame:before{content:'';position:absolute;inset:0;border-radius:50%;background:linear-gradient(90deg,rgba(0,180,255,0),#36d9ff 18%,#007bff 48%,#b7f7ff 70%,rgba(0,180,255,0));filter:blur(5px)}
+.core-flame:after{content:'';position:absolute;left:0;top:-16px;width:100%;height:62px;background:radial-gradient(ellipse at 25% 50%,rgba(100,230,255,.95),transparent 55%),radial-gradient(ellipse at 58% 45%,rgba(0,110,255,.85),transparent 58%),radial-gradient(ellipse at 82% 50%,rgba(170,250,255,.8),transparent 50%);animation:flameFlicker .12s infinite alternate}
+@keyframes coreFlame{0%{transform:scaleX(.05);opacity:0}15%{opacity:1}75%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1.05);opacity:0}}
+@keyframes flameFlicker{from{transform:skewY(-5deg) scaleY(.85)}to{transform:skewY(6deg) scaleY(1.15)}}
+
+.defeat-card{text-align:center;border-color:#ff3d5a;box-shadow:0 0 25px rgba(255,40,70,.55);overflow:hidden}
+.defeat-card h2{color:#ff526d;text-shadow:0 0 12px #ff1744}
+.defeat-scene{height:150px;position:relative;display:flex;align-items:center;justify-content:space-around;overflow:hidden;margin:8px 0}
+.defeat-gman,.defeat-titan{width:84px;height:100px;display:flex;align-items:center;justify-content:center;position:relative;z-index:2}.defeat-gman svg,.defeat-titan svg{max-width:100%;max-height:100%}
+.defeat-laser{position:absolute;left:24%;top:48%;width:0;height:9px;border-radius:100%;background:linear-gradient(90deg,#fff,#7df9ff,#00d2ff);box-shadow:0 0 10px 5px #00d2ff,0 0 25px 10px #00d2ff;transform-origin:left center;z-index:3}
+.defeat-titan{animation:none}
+.defeat-shard{position:absolute;left:76%;top:48%;width:12px;height:18px;background:#90caf9;border:1px solid #e1f5fe;opacity:0;z-index:4;animation:none}
+.defeat-shard:nth-of-type(2){--dx:-48px;--dy:-42px}.defeat-shard:nth-of-type(3){--dx:35px;--dy:-48px}.defeat-shard:nth-of-type(4){--dx:-58px;--dy:36px}.defeat-shard:nth-of-type(5){--dx:48px;--dy:32px}
+@keyframes defeatShot{0%{width:0;opacity:0}20%{opacity:1}100%{width:45%;opacity:0}}
+@keyframes titanBreak{0%{transform:translateX(0) scale(1);opacity:1;filter:brightness(1)}35%{transform:translateX(-5px) rotate(-5deg);filter:brightness(2)}65%{transform:translateX(8px) rotate(8deg);filter:brightness(1.8)}100%{transform:scale(.35) rotate(25deg);opacity:0;filter:brightness(2)}}
+@keyframes shardFly{0%{opacity:0;transform:translate(0,0) rotate(0)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx,25px),var(--dy,-25px)) rotate(160deg)}}
+.warning-card{text-align:center;border-color:#ff3d5a;box-shadow:0 0 25px rgba(255,40,70,.55);animation:warningPulse .55s ease-in-out infinite alternate}
+.warning-card h2{color:#ff526d;font-size:1.35em;text-shadow:0 0 12px #ff1744}
+.warning-icon{font-size:3em;animation:warningShake .18s infinite alternate}
+@keyframes warningPulse{from{box-shadow:0 0 12px rgba(255,40,70,.3)}to{box-shadow:0 0 32px rgba(255,40,70,.8)}}
+@keyframes warningShake{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
+.sonic.on{display:flex}
+.ring{position:absolute;width:42px;height:42px;border:4px solid #00d2ff;border-radius:50%;opacity:0;animation:sw 1s ease-out 2}
+.ring:nth-child(2){border-color:#e94560;animation-delay:.25s}
+.ring:nth-child(3){border-color:#ffd166;animation-delay:.5s}
+@keyframes sw{0%{transform:scale(.4);opacity:.95}100%{transform:scale(5.2);opacity:0}}
+.hpbg{background:#24293d;border-radius:6px;height:14px;margin:5px 0;overflow:hidden}
+.hp{background:#4caf50;height:100%;transition:width .3s}
+.st{font-size:.82em;margin:2px 0}
+.mp{color:#00d2ff;font-size:.82em}
+.tags{margin-top:4px;display:flex;justify-content:center;flex-wrap:wrap;gap:4px;min-height:18px}
+.tg{font-size:.7em;padding:1px 6px;border-radius:10px;border:1px solid #00d2ff;color:#80e8ff}
+.tg.b{border-color:#ff5722;color:#ff8a65}
+.tg.w{border-color:#f39c12;color:#ffd166}
+.log{background:#0a0a14;border:1px solid #2b3553;border-radius:8px;height:120px;padding:8px;overflow-y:auto;font-size:.82em;line-height:1.45;margin-bottom:8px}
+.lp{color:#4caf50}.le{color:#e94560}.lb{color:#ff8a65}.ls{color:#f39c12}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid button{background:#e94560;color:#fff;border:0;padding:11px 6px;border-radius:7px;font-size:.88em;font-weight:700;cursor:pointer}
+.grid button:disabled{background:#4c5265;opacity:.6;cursor:not-allowed}
+.s2{grid-column:span 2}
+.mask{display:none;position:fixed;inset:0;background:rgba(5,8,18,.8);justify-content:center;align-items:center;padding:14px;z-index:20}
+.mask.on{display:flex}
+.mc{background:#16213e;border:2px solid #00d2ff;border-radius:12px;width:100%;max-width:400px;max-height:85dvh;overflow-y:auto;padding:16px}
+.mc h2{margin:0 0 8px;font-size:1.1em;color:#00d2ff}
+.si{background:#0f3460;border:1px solid #2b4c7e;border-radius:8px;padding:8px;margin-bottom:8px;font-size:.82em;gap:8px}
+.si button,.ma button{border:0;border-radius:6px;padding:7px 11px;font-weight:700;cursor:pointer;flex-shrink:0}
+.si button{background:#f39c12;color:#1a1204}
+.si button:disabled{background:#4c5265;color:#cfd8dc;cursor:not-allowed}
+.ma{justify-content:flex-end;margin-top:10px}
+.inp{width:100%;padding:9px;border-radius:6px;border:1px solid #2b4c7e;background:#0a0a14;color:#fff}
+</style>
+</head>
+<body>
+<div class="box" id="app"></div>
+<script>
+(function(){
+  var d=document;
+  function el(t,c,x,p){var n=d.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;if(p)p.appendChild(n);return n;}
+
+  var STAGES=[
+    {id:0,name:'練習假人',maxHp:9999,resist:0},
+    {id:1,name:'監控人',maxHp:120,resist:0},
+    {id:2,name:'音響人',maxHp:215,resist:0},
+    {id:3,name:'大監控人',maxHp:320,resist:5},
+    {id:4,name:'大音響人',maxHp:400,resist:10},
+    {id:5,name:'電視人',maxHp:550,resist:5}
+  ];
+
+  var TUT=[
+    '【攻擊說明】點擊普通攻擊可直接打擊敵人。',
+    '【回血說明】點擊治療術可消耗魔力恢復生命狀態。',
+    '【防禦說明】敵人準備施展防禦練習時，舉盾能大幅減輕衝擊。',
+    '【技能說明】重擊與後續武技威力更強，施放後須等待冷卻。',
+    '【商城說明】戰勝指定關卡後可開啟商城，以通關金幣購買強化。'
+  ];
+
+  var AV={
+    k:'<svg width="92" height="98" viewBox="0 0 100 108"><ellipse cx="50" cy="82" rx="34" ry="10" fill="#78909c" stroke="#e0f7fa" stroke-width="2"/><path d="M18 66Q18 54 31 54H69Q82 54 82 66V82Q82 94 69 94H31Q18 94 18 82Z" fill="#e8f1f5" stroke="#90a4ae" stroke-width="2.5"/><ellipse cx="50" cy="66" rx="25" ry="10" fill="#263238" stroke="#b0bec5" stroke-width="3"/><path d="M34 62V43Q34 28 50 28Q66 28 66 43V62Z" fill="#e0e0e0" stroke="#90a4ae" stroke-width="2"/><path d="M35 43Q35 27 50 27Q65 27 65 43Z" fill="#f5f5f5" stroke="#b0bec5" stroke-width="2"/><rect x="39" y="39" width="22" height="8" rx="4" fill="#17202a"/><circle cx="45" cy="43" r="2.5" fill="#00e5ff"/><circle cx="56" cy="43" r="2.5" fill="#00e5ff"/><path d="M29 55L20 48M71 55L80 48" stroke="#90a4ae" stroke-width="6" stroke-linecap="round"/><path d="M40 94V103M60 94V103" stroke="#90a4ae" stroke-width="5" stroke-linecap="round"/></svg>',
+    s0:'<svg width="80" height="94" viewBox="0 0 84 100"><circle cx="42" cy="24" r="13" fill="#8d6e63" stroke="#d7ccc8" stroke-width="2"/><rect x="26" y="40" width="32" height="36" rx="6" fill="#6d4c41" stroke="#bcaaa4" stroke-width="2"/><rect x="39" y="76" width="6" height="16" fill="#5d4037"/></svg>',
+    s1:'<svg width="84" height="94" viewBox="0 0 88 100"><rect x="27" y="14" width="34" height="18" rx="3" fill="#37474f" stroke="#90a4ae" stroke-width="2"/><circle cx="41" cy="23" r="5" fill="#102027" stroke="#00d2ff" stroke-width="1.6"/><circle cx="55" cy="20" r="2" fill="#ff5252"/><path d="M26 36H62L58 84H30Z" fill="#212b36" stroke="#607d8b" stroke-width="1.5"/><polygon points="44,36 47,46 44,56 41,46" fill="#111"/></svg>',
+    s2:'<svg width="84" height="94" viewBox="0 0 88 100"><rect x="28" y="11" width="32" height="24" rx="4" fill="#263238" stroke="#78909c" stroke-width="2"/><circle cx="44" cy="23" r="8" fill="#111" stroke="#e94560" stroke-width="2"/><circle cx="44" cy="23" r="3" fill="#546e7a"/><path d="M26 38H62L58 84H30Z" fill="#232931" stroke="#78909c" stroke-width="1.5"/><polygon points="44,38 47,48 44,58 41,48" fill="#e94560"/></svg>',
+    s3:'<svg width="92" height="96" viewBox="0 0 98 104"><rect x="26" y="9" width="46" height="23" rx="3" fill="#2c353d" stroke="#78909c" stroke-width="2"/><circle cx="45" cy="20" r="6" fill="#0d1b2a" stroke="#00d2ff" stroke-width="2"/><circle cx="45" cy="20" r="2.5" fill="#80e8ff"/><circle cx="64" cy="17" r="2.2" fill="#ff5252"/><path d="M22 36H76L70 92H28Z" fill="#1c262f" stroke="#546e7a" stroke-width="2"/><polygon points="49,36 52,45 49,54 46,45" fill="#111"/><circle cx="49" cy="67" r="10" fill="#061d2e" stroke="#4fc3f7" stroke-width="2.5"/><circle cx="49" cy="67" r="5" fill="#80f2ff"/></svg>',
+    s4:'<svg width="92" height="96" viewBox="0 0 98 104"><rect x="27" y="7" width="44" height="30" rx="6" fill="#1d2228" stroke="#90a4ae" stroke-width="2.2"/><rect x="31" y="11" width="36" height="22" rx="4" fill="#12161a" stroke="#37474f" stroke-width="1.4"/><circle cx="49" cy="22" r="9.5" fill="#0b0d10" stroke="#e94560" stroke-width="2.4"/><circle cx="49" cy="22" r="4.2" fill="#263238" stroke="#ff8a65" stroke-width="1.2"/><path d="M22 40H76L71 94H27Z" fill="#1c1f26" stroke="#607d8b" stroke-width="2"/><polygon points="49,40 52.5,50 49,60 45.5,50" fill="#e94560"/><circle cx="49" cy="71" r="9.5" fill="#2a0a12" stroke="#ff5252" stroke-width="2.4"/><circle cx="49" cy="71" r="4.5" fill="#ff8a80"/></svg>',
+    titan:'<svg width="96" height="98" viewBox="0 0 100 106"><rect x="18" y="7" width="64" height="35" rx="5" fill="#263238" stroke="#80deea" stroke-width="3"/><rect x="24" y="13" width="52" height="23" rx="3" fill="#102a43"/><circle cx="38" cy="24" r="6" fill="#00e5ff"/><circle cx="62" cy="24" r="6" fill="#00e5ff"/><path d="M25 46H75L83 94H17Z" fill="#37474f" stroke="#90a4ae" stroke-width="3"/><circle cx="50" cy="66" r="13" fill="#102027" stroke="#00d2ff" stroke-width="4"/><circle cx="50" cy="66" r="6" fill="#80f9ff"/><path d="M24 51L8 78M76 51L92 78M35 94L30 104M65 94L70 104" stroke="#90a4ae" stroke-width="7" stroke-linecap="round"/></svg>',
+    s5:'<svg width="96" height="98" viewBox="0 0 100 106"><rect x="23" y="5" width="54" height="37" rx="4" fill="#171525" stroke="#9c8cff" stroke-width="2.5"/><rect x="28" y="10" width="44" height="27" rx="2" fill="#251b48"/><path d="M34 23L44 14L54 29L65 15" stroke="#b388ff" stroke-width="3" fill="none"/><path d="M19 45H81L73 96H27Z" fill="#29263b" stroke="#7e70a8" stroke-width="2"/><path d="M43 45L50 57L57 45" fill="#b388ff"/><path d="M24 54L10 78M76 54L90 78" stroke="#9c8cff" stroke-width="5" stroke-linecap="round"/><path d="M38 96L35 103M62 96L65 103" stroke="#9c8cff" stroke-width="5"/></svg>'
+  };
+
+  var app=d.getElementById('app');
+  var top=el('div','top',null,app);
+  var tw=el('div','tw',null,top);
+  el('h1',null,'⚔️ 暗影競技場',tw);
+  var badge=el('span','badge','準備中',tw);
+  var bar=el('div','bar',null,top);
+  var bBgm=el('button','tb on','🎵 音樂: 開',bar);
+  var bSfx=el('button','tb on','🔊 音效: 開',bar);
+  var bTest=el('button','tb','測試模式',bar);
+
+  var res=el('div','res',null,app);
+  var rGold=el('div',null,'金幣: 0',res);
+  var rCp=el('div',null,'存檔點: 第 1 關',res);
+  var rRes=el('div',null,'抗性: 0%',res); var tutBar=el('div','tut',null,app);
+  var board=el('div','board',null,app);
+  var sonic=el('div','sonic',null,board);
+  el('div','ring',null,sonic);el('div','ring',null,sonic);el('div','ring',null,sonic);
+
+  var pCard=el('div','card',null,board);
+  var pTitle=el('h3',null,'馬桶人 G-MAN Lv.1',pCard);
+  var pAv=el('div','av',null,pCard);
+  var pHpBar=el('div','hp',null,el('div','hpbg',null,pCard));
+  var pHpTxt=el('div','st','HP: 100 / 100',pCard);
+  var pMpTxt=el('div','mp','MP: 50 / 50',pCard);
+  var pAtkTxt=el('div','st','攻擊加成: +0',pCard);
+  var pTags=el('div','tags',null,pCard);
+
+  var eCard=el('div','card',null,board);
+  var eTitle=el('h3',null,'監控人',eCard);
+  var eAv=el('div','av',null,eCard);
+  var eHpBar=el('div','hp',null,el('div','hpbg',null,eCard));
+  var eHpTxt=el('div','st','HP: 120 / 120',eCard);
+  var eStTxt=el('div','mp','狀態: 正常',eCard);
+  var eExTxt=el('div','st','回合數: 0',eCard);
+  var eTags=el('div','tags',null,eCard);
+
+  var logEl=el('div','log',null,app);
+  var grid=el('div','grid',null,app);
+  var bAtk=el('button',null,'🗡️ 普通攻擊',grid);
+  var bHvy=el('button',null,'💥 重擊 (20 MP)',grid);
+  var bHeal=el('button',null,'🧪 治療術 (15 MP)',grid);
+  var bDef=el('button',null,'🛡️ 舉盾防禦 (+10 MP)',grid);
+  var bFlame=el('button','s2','👁️ 眼睛雷射',grid);
+  var bEndTut=el('button','s2','結束教學並進入第 1 關',grid);
+  var bNext=el('button','s2','⬆️ 升級並進入下一關',grid);
+  var bShop=el('button','s2','🛒 開啟商城',grid);
+  var bRev=el('button','s2','✨ 在目前關卡免費復活',grid);
+  var bRst=el('button','s2','🔄 重新開始遊戲',grid);
+  var bFill=el('button','s2','❤️ 補滿雙方血量',grid);
+  var bResetState=el('button','s2','🧹 重置狀態',grid);
+  var bExitTest=el('button','s2','🏁 關閉測試模式並結算',grid);
+  var bSpecialTest=el('button','s2','⚡ 測試：觸發特殊戰鬥',grid);
+  var bCore=el('button','s2','☄️ 核心噴涌',grid);
+
+  bFlame.style.background='#ff6d00';
+  bEndTut.style.cssText='display:none;background:#00d2ff;color:#102030';
+  bNext.style.cssText='display:none;background:#4caf50;color:#0b1610';
+  bShop.style.cssText='display:none;background:#f39c12;color:#1a1204';
+  bRev.style.cssText='display:none;background:#00d2ff;color:#102030';
+  bRst.style.cssText='display:none;background:#7c4dff;color:#fff';
+  bFill.style.cssText='display:none;background:#4caf50;color:#0b1610';
+  bResetState.style.cssText='display:none;background:#607d8b;color:#fff';
+  bExitTest.style.cssText='display:none;background:#e94560;color:#fff';
+  bSpecialTest.style.cssText='display:none;background:#8e44ad;color:#fff';
+  bCore.style.cssText='display:none;background:#673ab7;color:#fff';
+
+  var mTut=el('div','mask',null,d.body);
+  var mcTut=el('div','mc',null,mTut);
+  el('h2',null,'是否進行教學？',mcTut);
+  el('p','st','進入正式關卡前，是否要先體驗第 0 關練習關卡，熟悉攻擊、回血、防禦、技能與商城說明？',mcTut);
+  var maTut=el('div','ma',null,mcTut);
+  var btNo=el('button',null,'否，直接開始',maTut);
+  var btYes=el('button',null,'是，進入教學',maTut);
+  btNo.style.cssText='background:#4c5265;color:#fff';
+  btYes.style.cssText='background:#00d2ff;color:#102030';
+
+  var mShop=el('div','mask',null,d.body);
+  var mWarning=el('div','mask',null,d.body);
+  var warningCard=el('div','mc warning-card',null,mWarning);
+  el('div','warning-icon','⚠️',warningCard);
+  var warningTitle=el('h2',null,'警告！進入不存在的時空！',warningCard);
+  var warningSub=el('p','st','特殊時空正在載入……',warningCard);
+  function showSpecialWarning(title,sub){warningTitle.textContent=title;warningSub.textContent=sub;sfx('alarm');mWarning.classList.add('on');lock(false);setTimeout(function(){mWarning.classList.remove('on');if(specialBattle){pTurn=true;lock(true);ui();}},2200);}
+  var mDefeat=el('div','mask',null,d.body);
+  var defeatCard=el('div','mc defeat-card',null,mDefeat);
+  el('h2',null,'特殊戰鬥失敗！',defeatCard);
+  var defeatScene=el('div','defeat-scene',null,defeatCard);
+  var defeatGman=el('div','defeat-gman',null,defeatScene);defeatGman.innerHTML=AV.k;
+  var defeatLaser=el('div','defeat-laser',null,defeatScene);
+  var defeatTitan=el('div','defeat-titan',null,defeatScene);defeatTitan.innerHTML=AV.titan;
+  for(var ds=0;ds<4;ds++)el('div','defeat-shard',null,defeatScene);
+  el('p','st','G-MAN 使用眼睛雷射，將泰坦監控人擊碎！',defeatCard);
+  function playDefeatAnimation(done){
+    // 每次開啟失敗畫面都重新啟動雷射、泰坦碎裂與碎片動畫，避免動畫在頁面載入時就先播放完。
+    var animated=[defeatLaser,defeatTitan].concat(Array.prototype.slice.call(defeatScene.querySelectorAll('.defeat-shard')));
+    animated.forEach(function(node){node.style.animation='none';});
+    void defeatScene.offsetWidth;
+    defeatLaser.style.animation='defeatShot .65s .25s ease-out forwards';
+    defeatTitan.style.animation='titanBreak 1.15s .9s ease-in forwards';
+    var shards=defeatScene.querySelectorAll('.defeat-shard');
+    var vectors=[[-48,-42],[35,-48],[-58,36],[48,32]];
+    Array.prototype.forEach.call(shards,function(node,i){
+      node.style.setProperty('--dx',vectors[i][0]+'px');
+      node.style.setProperty('--dy',vectors[i][1]+'px');
+      node.style.animation='shardFly .9s '+(1.25+i*.04)+'s ease-out forwards';
+    });
+    mDefeat.classList.add('on');lock(false);
+    setTimeout(function(){mDefeat.classList.remove('on');if(done)done();},2800);
+  }
+  var mcShop=el('div','mc',null,mShop);
+  el('h2',null,'🛒 競技場商城',mcShop);
+  var sGold=el('div','st','目前金幣: 0',mcShop);
+  var sList=el('div',null,null,mcShop);
+  var btShopClose=el('button',null,'關閉商城',el('div','ma',null,mcShop));
+  btShopClose.style.cssText='background:#00d2ff;color:#102030';
+
+  var mTest=el('div','mask',null,d.body);
+  var mcTest=el('div','mc',null,mTest);
+  el('h2',null,'測試模式驗證',mcTest);
+  var tInp=el('input','inp',null,mcTest);
+  tInp.type='password';
+  tInp.placeholder='請輸入指令';
+  var tMsg=el('div','st','',mcTest);
+  var maTest=el('div','ma',null,mcTest);
+  var btTestNo=el('button',null,'取消',maTest);
+  var btTestOk=el('button',null,'確認',maTest);
+  tMsg.style.cssText='color:#ff8a65;min-height:18px;margin-top:6px';
+  btTestNo.style.cssText='background:#4c5265;color:#fff';
+  btTestOk.style.cssText='background:#4caf50;color:#0b1610';
+
+  var ctx=null,bgmOn=true,sfxOn=true,bgmId=null,bgmIdx=0;
+  function audio(){
+    if(!ctx&&(window.AudioContext||window.webkitAudioContext))ctx=new (window.AudioContext||window.webkitAudioContext)();
+    if(ctx&&ctx.state==='suspended')ctx.resume().catch(function(){});
+  }
+  function loop(){
+    if(bgmId)return;
+    var ns=[220,261.63,329.63,293.66,349.23,392,329.63,440];
+    bgmId=setInterval(function(){
+      if(!bgmOn||!ctx||ctx.state!=='running')return;
+      var t=ctx.currentTime,o=ctx.createOscillator(),gn=ctx.createGain();
+      o.type='sawtooth';o.frequency.setValueAtTime(ns[bgmIdx%ns.length],t);
+      gn.gain.setValueAtTime(0.08,t);gn.gain.exponentialRampToValueAtTime(0.004,t+0.19);
+      o.connect(gn);gn.connect(ctx.destination);o.start(t);o.stop(t+0.2);bgmIdx++;
+    },210);
+  }
+  function sfx(k){
+    if(!sfxOn)return;audio();if(!ctx)return;
+    if(k==='alarm'){
+      // 警告視窗彈出時播放三段交替高低音的警報聲。
+      var base=ctx.currentTime;
+      [880,660,880,660,990].forEach(function(freq,i){
+        var o=ctx.createOscillator(),gn=ctx.createGain(),start=base+i*0.19;
+        o.type='square';o.frequency.setValueAtTime(freq,start);
+        gn.gain.setValueAtTime(0.0001,start);gn.gain.exponentialRampToValueAtTime(0.12,start+0.025);
+        gn.gain.setValueAtTime(0.12,start+0.11);gn.gain.exponentialRampToValueAtTime(0.0001,start+0.16);
+        o.connect(gn);gn.connect(ctx.destination);o.start(start);o.stop(start+0.17);
+      });
+      return;
+    }
+    var t=ctx.currentTime,o=ctx.createOscillator(),gn=ctx.createGain();
+    o.type=k==='hvy'?'sawtooth':(k==='def'?'square':(k==='heal'||k==='sonic'?'sine':'triangle'));
+    o.frequency.setValueAtTime(k==='sonic'?680:(k==='heal'?420:(k==='hvy'?180:320)),t);
+    o.frequency.exponentialRampToValueAtTime(k==='heal'?760:(k==='def'?390:(k==='win'?784:110)),t+0.28);
+    gn.gain.setValueAtTime(0.14,t);gn.gain.exponentialRampToValueAtTime(0.004,t+0.32);
+    
+o.connect(gn);gn.connect(ctx.destination);o.start(t);o.stop(t+0.34);
+  }
+  bBgm.onclick=function(){audio();loop();bgmOn=!bgmOn;bBgm.textContent=bgmOn?'🎵 音樂: 開':'🎵 音樂: 關';bBgm.classList.toggle('on',bgmOn);};
+  bSfx.onclick=function(){audio();sfxOn=!sfxOn;bSfx.textContent=sfxOn?'🔊 音效: 開':'🔊 音效: 關';bSfx.classList.toggle('on',sfxOn);};
+  d.addEventListener('pointerdown',function(){audio();loop();},{once:true});
+
+  var testMode=false,specialBattle=false,specialSnapshot=null,stage=1,cpStage=1,turn=0,pTurn=true,tutIdx=0,shop4=false,shopUnlocked=false,P={},E={},O={},CP=null;
+  function log(m,c){el('div',c,'> '+m,logEl);logEl.scrollTop=logEl.scrollHeight;}
+  function resist(){return specialBattle?80:(O.vet?Math.min(50,5+Math.max(0,P.lv-O.vetLv)*5):0);}
+  function hpBar(b,c,m){var p=Math.max(0,(c/m)*100);b.style.width=p+'%';b.style.background=p<30?'#e94560':(p<60?'#f39c12':'#4caf50');}
+  function tag(p,t,c){el('span','tg'+(c?' '+c:''),t,p);}
+  function lock(on){bAtk.disabled=!on;bHvy.disabled=!on;bHeal.disabled=!on;bDef.disabled=!on;bFlame.disabled=!on;bCore.disabled=!on||!specialBattle;if(on)ui();}
+  function syncTestOptions(){var v=testMode?'block':'none';bFill.style.display=v;bResetState.style.display=v;bExitTest.style.display=v;bSpecialTest.style.display=(testMode&&!specialBattle)?'block':'none';}
+  function saveCp(s){cpStage=s;CP={s:s,lv:P.lv,mhp:P.mhp,mmp:P.mmp,atk:P.atk};}
+
+  function ui(){
+    var tut=stage===0;
+    badge.textContent=specialBattle?'⚡ 特殊戰鬥':(tut?'第 0 關 練習':'第 '+stage+' 關 / 共 5 關');
+    res.style.visibility=tut?'hidden':'visible';
+    rGold.textContent='金幣: '+(testMode?'∞':P.gold);
+    rCp.textContent='存檔點: 第 '+cpStage+' 關';
+    rRes.textContent='抗性: '+resist()+'%';
+    pTitle.textContent=specialBattle?'泰坦監控人':(tut?'馬桶人 G-MAN':'馬桶人 G-MAN Lv.'+P.lv);
+    pHpTxt.textContent=tut?'狀態條':'HP: '+Math.max(0,P.hp)+' / '+P.mhp;
+    pMpTxt.textContent=tut?'魔力條':(testMode?'MP: ∞':'MP: '+P.mp+' / '+P.mmp);
+    pAtkTxt.textContent=specialBattle?'基礎攻擊力: 500':(tut?'練習模式':'攻擊加成: +'+P.atk);
+    eTitle.textContent=E.name;
+    eHpTxt.textContent=tut?'耐久狀態':'HP: '+Math.max(0,E.hp)+' / '+E.mhp;
+    eStTxt.textContent='狀態: '+(E.chg?'準備施招':'正常');
+    eExTxt.textContent=tut?'教學演練':'回合數: '+turn;
+
+    pTags.innerHTML='';
+    if(P.burn)tag(pTags,tut?'灼熱中':'燃燒 -5/回合','b');
+    if(P.def)tag(pTags,'舉盾中','');
+    if(P.carry)tag(pTags,'護盾餘韻','');
+    if(O.uny&&!P.unyUsed)tag(pTags,'不屈就緒','w');
+
+    eTags.innerHTML='';
+    if(!tut&&E.res>0)tag(eTags,'抗性 '+E.res+'%','');
+    if(E.burn>0)tag(eTags,tut?'燃燒中':'燃燒 '+E.burn+' 回合','b');
+    if(E.weak>0)tag(eTags,tut?'弱化中':'弱化 '+E.weak+' 回合','w');
+    if(E.id===5&&E.specialCd>0)tag(eTags,'紫光冷卻 '+E.specialCd+' 回合','w');
+    if(specialBattle&&E.specialCd>0)tag(eTags,'激光掃射冷卻 '+E.specialCd+' 回合','w');
+    if(specialBattle&&E.burn>0)tag(eTags,'核心燃燒 '+E.burn+' 回合','b');
+    if(P.stun>0)tag(pTags,'紫光催眠中','w');
+
+    hpBar(pHpBar,P.hp,P.mhp);
+    hpBar(eHpBar,E.hp,E.mhp);
+
+    bHvy.textContent=tut?(P.hCd>0?'💥 重擊 (冷卻中)':'💥 重擊'):(P.hCd>0?'💥 重擊 (冷卻 '+P.hCd+')':'💥 重擊 (20 MP)');
+    bHeal.textContent=tut?'🧪 治療術':'🧪 治療術 (15 MP)';
+    bDef.textContent=tut?'🛡️ 舉盾防禦':'🛡️ 舉盾防禦 (+10 MP)';
+    bFlame.style.display=(!specialBattle&&O.flm)?'block':'none';
+    bCore.style.display=specialBattle?'block':'none';
+    bCore.textContent=P.coreCd>0?'☄️ 核心噴涌 (冷卻 '+P.coreCd+' 回合)':'☄️ 核心噴涌';
+    bCore.disabled=!specialBattle||!pTurn||P.coreCd>0;
+    bFlame.textContent=P.fCd>0?'👁️ 眼睛雷射 (冷卻 '+P.fCd+')':'👁️ 眼睛雷射';
+    bHvy.disabled=!pTurn||P.hCd>0||(!testMode&&P.mp<20);
+    bHeal.disabled=!pTurn||(!testMode&&P.mp<15);
+    bFlame.disabled=!pTurn||!O.flm||P.fCd>0;
+    bHeal.textContent=specialBattle?'🧬 核心修復 (冷卻 '+(P.healCd||0)+')':(tut?'🧪 治療術':'🧪 治療術 (15 MP)');
+    bHeal.disabled=!pTurn||(specialBattle&&(P.healCd||0)>0)||(!specialBattle&&!testMode&&P.mp<15);
+  }
+
+  function load(s){
+    stage=s;var sp=STAGES[s];turn=0;
+    E={id:sp.id,name:sp.name,hp:sp.maxHp,mhp:sp.maxHp,res:sp.resist,chg:false,burn:0,weak:0,specialCd:0};
+    pTurn=true;P.def=false;P.carry=false;P.burn=false;P.unyUsed=false;P.stun=0;P.hCd=0;P.fCd=0;
+    bNext.style.display='none';bShop.style.display=(testMode||shopUnlocked)?'block':'none';bRev.style.display='none';bRst.style.display='none';
+    syncTestOptions();
+    bEndTut.style.display=s===0?'block':'none';
+    eAv.innerHTML=[AV.s0,AV.s1,AV.s2,AV.s3,AV.s4,AV.s5][s];
+    if(s===0){tutBar.style.display='block';tutBar.textContent=TUT[tutIdx];log('進入練習關卡，請依上方引導熟悉操作。','ls');}
+    else{tutBar.style.display='none';saveCp(s);log('第 '+s+' 關開始！迎戰 '+E.name+'。','ls');}
+    lock(true);ui();
+  }
+
+  function fresh(){
+    stage=1;cpStage=1;shop4=false;shopUnlocked=false;
+    O={uny:false,shd:false,flm:false,vet:false,vetLv:1};
+    P={lv:1,hp:100,mhp:100,mp:50,mmp:50,atk:0,gold:0,def:false,carry:false,burn:false,unyUsed:false,hCd:0,fCd:0};
+    saveCp(1);logEl.innerHTML='';pAv.innerHTML=AV.k;mTut.classList.add('on');
+  }
+
+  function hitE(raw){var dmg=Math.max(1,Math.round(raw*(1-E.res/100)));E.hp=Math.max(0,E.hp-dmg);return dmg;}
+  function hitP(raw){
+    var dmg=raw;
+    if(E.weak>0)dmg=Math.round(dmg*0.7);
+    if(P.def)dmg=Math.round(dmg*0.4);
+    if(P.carry){dmg=Math.round(dmg*0.9);P.carry=false;}
+    var r=resist();
+    if(r>0)dmg=Math.round(dmg*(1-r/100));
+    P.hp-=Math.max(0,dmg);
+    if(P.hp<=0){
+      if(testMode&&!specialBattle){P.hp=1;}
+      else if(O.uny&&!P.unyUsed){P.hp=1;P.unyUsed=true;log(stage===0?'不屈發動，你勉強站穩腳步。':'不屈發動！保留 1 HP 未戰敗！','ls');}
+      else{P.hp=0;}
+    }
+    return dmg;
+  }
+
+  function fxSonic(){sonic.classList.remove('on');void sonic.offsetWidth;sonic.classList.add('on');sfx('sonic');setTimeout(function(){sonic.classList.remove('on');},2000);}
+  function fxLaser(weak,fromEnemy){
+    var cls=(weak?' weak-laser':'')+(fromEnemy?' enemy-laser':'');
+    var beam=el('div','laser-beam'+cls,null,board);
+    var flash=el('div','laser-flash'+cls,null,board);
+    setTimeout(function(){if(beam.parentNode)beam.parentNode.removeChild(beam);if(flash.parentNode)flash.parentNode.removeChild(flash);},520);
+    var source=fromEnemy?eAv:pAv;source.style.filter='drop-shadow(0 0 9px #00d2ff)';
+    setTimeout(function(){source.style.filter='';},420);
+  }
+  function fxCoreFlame(){
+    var flame=el('div','core-flame',null,board);
+    setTimeout(function(){if(flame.parentNode)flame.parentNode.removeChild(flame);},950);
+    pAv.style.filter='drop-shadow(0 0 12px #00bfff)';
+    setTimeout(function(){pAv.style.filter='';},650);
+  }
+  function fxPunch(){eCard.classList.remove('lunge');void eCard.offsetWidth;eCard.classList.add('lunge');setTimeout(function(){pCard.classList.remove('shake');void pCard.offsetWidth;pCard.classList.add('shake');},220);}
+
+  function enterSpecialBattle(){
+    if(specialBattle)return;
+    specialSnapshot={stage:stage,turn:turn,pTurn:pTurn,wasVictory:E.hp<=0,P:JSON.parse(JSON.stringify(P)),E:JSON.parse(JSON.stringify(E))};
+    specialBattle=true;stage=99;turn=0;pTurn=true;
+    P={lv:P.lv,hp:5000,mhp:5000,mp:50,mmp:50,atk:500,gold:P.gold,def:false,carry:false,burn:false,unyUsed:false,hCd:0,fCd:0,healCd:0,coreCd:0,stun:0};
+    E={id:99,name:'G-MAN 2.0',hp:7000,mhp:7000,res:70,atk:600,chg:false,burn:0,burnPct:0,weak:0,specialCd:0};
+    pAv.innerHTML=AV.titan;eAv.innerHTML=AV.k;
+    bNext.style.display='none';bRev.style.display='none';bRst.style.display='none';
+    syncTestOptions();log('⚠️ 警告！進入不存在的時空！','ls');ui();showSpecialWarning('警告！進入不存在的時空！','特殊時空正在載入……');
+  }
+  function leaveSpecialBattle(won){
+    if(!specialSnapshot)return;
+    var snap=specialSnapshot;specialSnapshot=null;specialBattle=false;
+    stage=snap.stage;turn=snap.turn;pTurn=true;P=snap.P;E=snap.E;
+    P.hp=P.mhp;P.mp=P.mmp;P.def=false;P.carry=false;P.burn=false;P.stun=0;P.hCd=0;P.fCd=0;P.healCd=0;P.coreCd=0;
+    E.burn=0;E.burnPct=0;E.weak=0;E.chg=false;E.specialCd=0;
+    pAv.innerHTML=AV.k;eAv.innerHTML=[AV.s0,AV.s1,AV.s2,AV.s3,AV.s4,AV.s5][stage];
+    bNext.style.display=(snap.wasVictory&&stage<5)?'block':'none';bShop.style.display=(testMode||shopUnlocked)?'block':'none';
+    bRst.style.display=(snap.wasVictory&&stage===5)?'block':'none';bRev.style.display='none';
+    syncTestOptions();log(won?'已離開特殊戰鬥，回到原關卡。':'特殊戰鬥結束，已返回原關卡並恢復生命。','ls');ui();lock(snap.wasVictory?false:true);
+  }
+  function triggerSpecialForTest(){if(!testMode||specialBattle)return;enterSpecialBattle();}
+
+  function checkEnd(){
+    var tut=stage===0;
+    if(specialBattle&&E.hp<=0&&E.id===99){
+      E={id:100,name:'G-MAN 1.0',hp:800,mhp:800,res:35,atk:300,chg:false,burn:0,burnPct:0,weak:0,specialCd:0};
+      eAv.innerHTML=AV.k;
+      log('⚠️ 警告！g-man的意志使他活了下來！','ls');
+      ui();showSpecialWarning('警告！g-man的意志使他活了下來！','G-MAN 1.0 已重新現身！');return true;
+    }
+    if(specialBattle&&(E.hp<=0||P.hp<=0)){
+      var won=E.hp<=0;
+      lock(false);
+      if(won){
+        log('特殊戰鬥勝利！泰坦監控人擊敗了 G-MAN 1.0。','ls');
+        showSpecialWarning('時空錯誤！即將回到原本的戰鬥！','特殊戰鬥勝利，正在返回原本的時空……');
+        setTimeout(function(){if(specialBattle)leaveSpecialBattle(true);},2200);
+      }else{
+        log('泰坦監控人倒下，特殊戰鬥失敗。','ls');
+        playDefeatAnimation(function(){if(specialBattle)leaveSpecialBattle(false);});
+      }
+      return true;
+    }
+    if(E.hp<=0){
+      lock(false);sfx('win');
+      if(tut){log('練習完成，可點擊下方按鈕進入正式關卡。','ls');}
+      else{
+        var rw=20+(stage-1)*15;
+        if(!testMode)P.gold+=rw;
+        log('勝利！擊敗 '+E.name+'，獲得 '+rw+' 金幣！','ls');
+        if(stage===3){shopUnlocked=true;bShop.style.display='block';bNext.style.display='block';}
+        else if(stage===4){shop4=true;bShop.style.display='block';bNext.style.display='block';}
+        else if(stage===5){bShop.style.display='block';bRst.style.display='block';}
+        else{bNext.style.display='block';}
+        saveCp(stage);
+        if(Math.random()<0.01){enterSpecialBattle();return true;}
+      }
+      return true;
+    }
+    if(P.hp<=0){
+      lock(false);
+      if(tut){P.hp=P.mhp;log('練習中倒下了，已重整狀態。','ls');pTurn=true;lock(true);ui();}
+      else{log('戰敗！可在目前關卡免費復活。','ls');bRev.style.display='block';}
+      return true;
+    }
+    return false;
+  }
+
+  function act(a){
+    if(!pTurn)return;
+    var tut=stage===0;
+    if(P.def&&O.shd)P.carry=true;
+    P.def=false;
+    if(a==='atk'){
+      sfx('atk');var d1=hitE(specialBattle?500:(Math.floor(Math.random()*8)+12+P.atk));
+      log(tut?'你揮劍攻擊練習假人。':'普通攻擊造成 '+d1+' 點傷害！','lp');
+    }else if(a==='hvy'){
+      if(P.hCd>0||(!testMode&&P.mp<20))return;
+      sfx('hvy');if(!testMode)P.mp-=20;P.hCd=2;
+      var d2=hitE(Math.floor(Math.random()*12)+25+P.atk);
+      log(tut?'你施展重擊震撼對手。':'【重擊】造成 '+d2+' 點傷害！','lp');
+    }else if(a==='heal'){
+      if(!testMode&&P.mp<15)return;
+      sfx('heal');
+      var h;if(specialBattle){if((P.healCd||0)>0)return;h=Math.round(P.mhp*0.2);P.healCd=3;}else{h=(Math.floor(Math.random()*10)+25)*2+(P.lv-1)*10;if(!testMode)P.mp-=15;}
+      P.hp=Math.min(P.mhp,P.hp+h);
+      log(tut?'你施展治療術恢復狀態。':(specialBattle?'【核心修復】恢復 '+h+' 點 HP！':'治療術恢復 '+h+' 點 HP！'),'lp');
+    }else if(a==='def'){
+      sfx('def');P.def=true;if(!testMode)P.mp=Math.min(P.mmp,P.mp+10);
+      log(tut?'你舉盾進入防禦姿態。':'舉盾防禦並恢復 10 MP。','lp');
+    }else if(a==='core'){
+      if(!specialBattle||P.coreCd>0)return;
+      sfx('hvy');fxCoreFlame();var cdmg=hitE(2000);E.burn=3;E.burnPct=0.03;P.coreCd=3;
+      log('【核心噴涌】造成 '+cdmg+' 點傷害！藍色核心火焰燃燒目標 3 回合，每回合損失最大生命值 3%。','lp');
+    }else if(a==='flm'){
+      if(!O.flm||P.fCd>0)return;
+      sfx('hvy');P.fCd=3;fxLaser(false);
+      var bs=16+P.atk;var laserRaw=bs+Math.round(bs*0.05);var d3=hitE(laserRaw);
+      E.burn=3;E.weak=1;
+      log('【眼睛雷射】造成 '+d3+' 點傷害並附加燃燒與弱化！','lp');
+    }
+    if(tut){tutIdx=(tutIdx+1)%TUT.length;tutBar.textContent=TUT[tutIdx];}
+    ui();if(checkEnd())return;
+    pTurn=false;lock(false);setTimeout(eTurn,700);
+  }
+
+  function eTurn(){
+    var tut=stage===0;turn++;
+    if(E.burn>0){
+      var tick=E.burnPct?Math.max(1,Math.round(E.mhp*E.burnPct)):5;E.hp=Math.max(0,E.hp-tick);E.burn--;
+      if(E.burn<=0)E.burnPct=0;
+      log(tut?'敵人受到火焰持續影響。':E.name+'燃燒減少 '+tick+' HP！','lb');
+      if(checkEnd())return;
+    }
+    if(E.id===0){
+      if(E.chg){
+        var dt=P.def?50:9999;
+        P.hp=testMode?Math.max(1,P.hp-dt):Math.max(0,P.hp-dt);E.chg=false;
+        log(P.def?'你成功擋下防禦練習。':'你正面吃下防禦練習，下次記得舉盾。','le');
+      }else if(turn%3===0){E.chg=true;log('練習假人開始蓄勢，準備施展防禦練習。','ls');}
+      else{P.hp=testMode?Math.max(1,P.hp-1):Math.max(0,P.hp-1);log('練習假人輕碰了你一下。','le');}
+    }else if(E.id===1){
+      if(E.chg){var dm=hitP(Math.floor(Math.random()*10)+30);E.chg=false;log('監控人重擊造成 '+dm+' 點傷害！','le');}
+      else if(Math.random()<0.3&&E.hp<E.mhp*0.8){E.chg=true;log('監控人開始蓄力！','ls');}
+      else{log('監控人攻擊造成 '+hitP(Math.floor(Math.random()*7)+10)+' 點傷害。','le');}
+    }else if(E.id===2){
+      if(turn%5===0){fxSonic();log('音響人【音波攻擊】造成 '+hitP(70)+' 點傷害！','le');}
+      else{log('音響人普攻造成 '+hitP(30)+' 點傷害。','le');}
+    }else if(E.id===3){
+      if(turn%4===0){fxPunch();var d3=hitP(80);P.burn=true;log('大監控人揮拳【重擊】造成 '+d3+' 點傷害並附加燃燒！','le');}
+      else{log('大監控人普攻造成 '+hitP(35)+' 點傷害。','le');}
+    }else if(E.id===4){
+      if(turn%5===0){fxSonic();var tot=0;for(var i=0;i<3;i++)tot+=hitP(35);log('大音響人【爆音】三連擊共造成 '+tot+' 點傷害！','le');}
+      else{log('大音響人普攻造成 '+hitP(55)+' 點傷害。','le');}
+    }else if(E.id===99){
+      if(E.specialCd>0)E.specialCd--;
+      if(E.specialCd===0){fxLaser();var sweep=hitP(3000);E.specialCd=3;log('G-MAN 2.0【激光掃射】造成 '+sweep+' 點傷害！','le');}
+      else{log('G-MAN 2.0 普通攻擊造成 '+hitP(600)+' 點傷害。','le');}
+    }else if(E.id===100){
+      if(E.specialCd>0)E.specialCd--;
+      if(E.specialCd===0){fxLaser(true,true);var sweep1=hitP(1500);E.specialCd=3;log('G-MAN 1.0【弱化眼睛雷射】造成 '+sweep1+' 點傷害！','le');}
+      else{log('G-MAN 1.0 普通攻擊造成 '+hitP(300)+' 點傷害。','le');}
+    }else if(E.id===5){
+      if(E.specialCd>0)E.specialCd--;
+      if(E.specialCd===0){
+        fxSonic();var purple=hitP(50);E.specialCd=5;P.stun=1;
+        log('電視人【紫光催眠】造成 '+purple+' 點傷害！你被催眠，無法行動一回合。','le');
+      }else{
+        log('電視人揮刀攻擊，造成 '+hitP(50)+' 點傷害。','le');
+      }
+    }
+    if(E.weak>0)E.weak--;
+    if(!tut&&P.burn&&P.hp>0){
+      P.hp-=5;
+      if(P.hp<=0){
+        if(testMode||(O.uny&&!P.unyUsed)){if(!testMode)P.unyUsed=true;P.hp=1;}
+        else{P.hp=0;}
+      }
+      log('燃燒持續減少 5 HP！','lb');
+    }
+    if(P.hCd>0)P.hCd--;
+    if(P.fCd>0)P.fCd--;
+    if(P.healCd>0)P.healCd--;
+    if(P.coreCd>0)P.coreCd--;
+    ui();if(checkEnd())return;
+    if(P.stun>0){
+      P.stun--;log('你仍受到紫光影響，這一回合無法行動！','ls');
+      pTurn=false;lock(false);ui();setTimeout(eTurn,700);return;
+    }
+    pTurn=true;lock(true);
+  }
+
+  function drawShop(){
+    sGold.textContent='目前金幣: '+(testMode?'∞':P.gold);
+    sList.innerHTML='';
+    var items=[
+      {k:'uny',n:'1. 不屈（被動）',d:'每場限一次致命傷保留 1 HP，勝利或復活重置。',p:50},
+      {k:'shd',n:'2. 盾牌升級',d:'舉盾後下一回合額外一次性 10% 減傷。',p:45},
+      {k:'flm',n:'3. 眼睛雷射（冷卻 3 回合）',d:'額外 5% 攻擊力雷射傷害，附加 3 回合灼燒與 1 回合弱化。',p:60}
+    ];
+    if(shop4)items.push({k:'vet',n:'4. 身經百戰',d:'5% 永久抗性，每升一級加 5%（上限 50%）。',p:70});
+    items.forEach(function(it){
+      var row=el('div','si',null,sList);
+      var info=el('div',null,null,row);
+      el('div',null,it.n,info).style.fontWeight='700';
+      el('div',null,it.d,info).style.color='#cfd8dc';
+      var bt=el('button',null,O[it.k]?'已購買':it.p+' 金幣',row);
+      bt.disabled=O[it.k]||(!testMode&&P.gold<it.p);
+      bt.onclick=function(){
+        if(O[it.k]||(!testMode&&P.gold<it.p))return;
+        if(!testMode)P.gold-=it.p;
+        O[it.k]=true;if(it.k==='vet')O.vetLv=P.lv;
+        sfx('win');log('已完成商城強化購買。','ls');
+        saveCp(stage);drawShop();ui();
+      };
+    });
+  }
+
+  bAtk.onclick=function(){act('atk');};
+  bHvy.onclick=function(){act('hvy');};
+  bHeal.onclick=function(){act('heal');};
+  bDef.onclick=function(){act('def');};
+  bFlame.onclick=function(){act('flm');};
+  bCore.onclick=function(){act('core');};
+  bSpecialTest.onclick=function(){triggerSpecialForTest();};
+  btNo.onclick=function(){mTut.classList.remove('on');tutIdx=0;load(1);};
+  btYes.onclick=function(){mTut.classList.remove('on');tutIdx=0;load(0);};
+  bEndTut.onclick=function(){tutBar.style.display='none';bEndTut.style.display='none';P.hp=P.mhp;P.mp=P.mmp;P.hCd=0;P.fCd=0;load(1);};
+  bNext.onclick=function(){P.lv++;P.mhp+=50;P.mmp+=5;P.atk+=20;P.hp=P.mhp;P.mp=P.mmp;log('升級至 Lv.'+P.lv+'！','ls');load(stage+1);};
+  bShop.onclick=function(){drawShop();mShop.classList.add('on');};
+  btShopClose.onclick=function(){mShop.classList.remove('on');};
+  bRev.onclick=function(){if(!CP)return;P.lv=CP.lv;P.mhp=CP.mhp;P.mmp=CP.mmp;P.atk=CP.atk;P.hp=P.mhp;P.mp=P.mmp;log('已在目前關卡免費復活，金幣與已購技能保留。','ls');load(CP.s);};
+  bRst.onclick=fresh;
+  bFill.onclick=function(){
+    if(!testMode)return;
+    P.hp=P.mhp;E.hp=E.mhp;
+    pTurn=true;lock(true);
+    log('測試工具：玩家與敵方 HP 已補滿！','ls');ui();
+  };
+  bResetState.onclick=function(){
+    if(!testMode)return;
+    P.def=false;P.carry=false;P.burn=false;P.stun=0;P.unyUsed=false;P.hCd=0;P.fCd=0;P.coreCd=0;P.healCd=0;
+    E.chg=false;E.burn=0;E.weak=0;E.specialCd=0;
+    turn=0;pTurn=true;lock(true);
+    log('測試工具：雙方狀態、異常效果與技能冷卻已重置！','ls');ui();
+  };
+  bExitTest.onclick=function(){
+    if(!testMode)return;
+    var reward=20+(Math.max(1,Math.min(5,stage))-1)*15;
+    testMode=false;
+    P.hp=P.mhp;P.mp=P.mmp;P.def=false;P.carry=false;P.burn=false;P.stun=0;P.unyUsed=false;P.hCd=0;P.fCd=0;
+    E.hp=E.mhp;E.chg=false;E.burn=0;E.weak=0;E.specialCd=0;
+    P.gold+=reward;turn=0;pTurn=true;
+    bTest.classList.remove('test');bTest.textContent='測試模式';
+    syncTestOptions();
+    lock(true);
+    log('已關閉測試模式！雙方血量與狀態已恢復，依第 '+stage+' 關獲得 '+reward+' 金幣。','ls');
+    ui();
+  };
+  bTest.onclick=function(){tInp.value='';tMsg.textContent='';mTest.classList.add('on');};
+  btTestNo.onclick=function(){mTest.classList.remove('on');};
+  btTestOk.onclick=function(){
+    if(tInp.value.trim()==='5227'){
+      testMode=true;bTest.classList.add('test');bTest.textContent='測試模式: 開';
+      mTest.classList.remove('on');syncTestOptions();if(stage>=1)bShop.style.display='block';log('測試模式已啟用，商城立即開放！','ls');ui();
+    }else{tMsg.textContent='指令錯誤。';}
+  };
+
+  fresh();
+})();
+</script>
+</body>
+</html>
